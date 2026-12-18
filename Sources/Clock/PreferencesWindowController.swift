@@ -116,8 +116,8 @@ final class PreferencesWindowController: NSWindowController {
         opacitySlider.doubleValue = s.opacity
         opacityLabel.stringValue = "\(Int(s.opacity * 100))%"
         appearancePopup.selectItem(at: AppAppearance.allCases.firstIndex(of: .current) ?? 0)
-        backgroundColorWell.color = s.backgroundColor
-        textColorWell.color = s.textColor
+        matchAppearanceCheckbox.state = s.faceMatchesAppearance ? .on : .off
+        updateColorWells(s)
     }
 
     // MARK: - Time Zone
@@ -134,6 +134,7 @@ final class PreferencesWindowController: NSWindowController {
     private var backgroundColorWell: NSColorWell!
     private var textColorWell: NSColorWell!
     private var appearancePopup: NSPopUpButton!
+    private var matchAppearanceCheckbox: NSButton!
 
     private func appearanceTab() -> NSTabViewItem {
         let s = settings
@@ -156,19 +157,38 @@ final class PreferencesWindowController: NSWindowController {
         textColorWell.target = self
         textColorWell.action = #selector(textColorChanged)
 
+        matchAppearanceCheckbox = checkbox("Clock colors follow app appearance",
+                                            isOn: s.faceMatchesAppearance,
+                                            action: #selector(matchAppearanceChanged))
+        updateColorWells(s)
+
         let bgRow = labeledRow("Background color:", backgroundColorWell)
         let textRow = labeledRow("Text color:", textColorWell)
 
-        let hint = NSTextField(wrappingLabelWithString: "App appearance applies to all windows and controls. Clock colors apply only to the selected clock.")
+        let hint = NSTextField(wrappingLabelWithString: "App appearance applies to all windows and controls. With the option on, the clock face is white with black time in Light and black with white time in Dark. Turn it off to use custom colors for the selected clock.")
         hint.font = .systemFont(ofSize: 11)
         hint.textColor = .secondaryLabelColor
         hint.preferredMaxLayoutWidth = 500
-        item.view = wrapped(verticalStack([labeledRow("App appearance:", appearancePopup), bgRow, textRow, hint]))
+        item.view = wrapped(verticalStack([labeledRow("App appearance:", appearancePopup), matchAppearanceCheckbox, bgRow, textRow, hint]))
         return item
     }
 
     @objc private func backgroundColorChanged() { settings.backgroundColor = backgroundColorWell.color }
     @objc private func textColorChanged() { settings.textColor = textColorWell.color }
+    @objc private func matchAppearanceChanged() {
+        settings.faceMatchesAppearance = matchAppearanceCheckbox.state == .on
+        updateColorWells(settings)
+    }
+
+    /// The color wells mirror the effective face colors and only accept input when custom colors are in use.
+    private func updateColorWells(_ s: Settings) {
+        let isLight = NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .aqua
+        let face = s.faceColors(effectiveAppearanceIsLight: isLight)
+        backgroundColorWell.color = face.background
+        textColorWell.color = face.text
+        backgroundColorWell.isEnabled = !s.faceMatchesAppearance
+        textColorWell.isEnabled = !s.faceMatchesAppearance
+    }
     @objc private func appearanceChanged() {
         guard AppAppearance.allCases.indices.contains(appearancePopup.indexOfSelectedItem) else { return }
         AppAppearance.current = AppAppearance.allCases[appearancePopup.indexOfSelectedItem]

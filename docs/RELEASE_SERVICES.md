@@ -1,38 +1,43 @@
-# Release service activation — prepared, not deployed
+# Release service activation — feed live, activation near complete
+
+## Notarization
+
+Verified end-to-end on 2026-12-17 with the rotated App Store Connect API key
+(`CountClockWise` keychain profile): the Developer ID-signed 1.0 (1002) build was
+submitted, **Accepted** by Apple's notary, stapled, and approved by Gatekeeper
+(`source=Notarized Developer ID`). The final 1.0 (1005) release was notarized and
+stapled twice on 2026-12-18 (app zip and DMG, both **Accepted**, stapled, validated);
+the shipped DMG's app carries `SUFeedURL` + `SUPublicEDKey` — the first 1005 rebuild
+had shipped without them because `scripts/build-app.sh` was run without the feed
+environment variables (caught by the 2026-12-18 ship audit).
+
+Build the release with:
+`CLOCK_FEED_URL=https://apps.lucesumbrarum.com/count-clock-wise/appcast.xml CLOCK_UPDATE_PUBLIC_KEY=<Ed25519 public key> scripts/build-app.sh`
+
+The old API key `6HTCUZ9L7L` is not revoked yet — do that only after the other
+Mac has re-stored its notary profiles (`~/ProgrammingProjects/99-AUTH/rotate-notary-credentials.command`,
+carried by Syncthing).
 
 ## Feedback and tip personalization
 
-The shared public roster at `https://apps.lucesumbrarum.com/apps.json` does not yet contain Count Clock Wise (read-only check, 2026-09-22). `feedback-submit.php` validates the app field against this roster, so the native form's `app=count-clock-wise` submissions cannot be accepted until registration is deployed. Do not send test submissions as part of an automated build.
+The shared public roster at `https://apps.lucesumbrarum.com/apps.json` **contains** the
+`count-clock-wise` entry (verified live 2026-12-18), so `feedback-submit.php` accepts the
+native form's `app=count-clock-wise` submissions. Do not send test submissions as part of
+an automated build. Tip personalization uses the same slug via `donate.html`.
 
-Proposed minimal entry in the existing `apps` array:
+## Signed automatic updates — LIVE
 
-```json
-{
-  "slug": "count-clock-wise",
-  "name": "Count Clock Wise",
-  "category": "UtilitiesApplication",
-  "portalPage": false,
-  "titleExample": "e.g. 'Countdown notification did not appear'"
-}
-```
+Sparkle 2.10.0 is embedded, signed and configured in 1.0 (1005): the app carries
+`SUFeedURL` = `https://apps.lucesumbrarum.com/count-clock-wise/appcast.xml` and the public
+half of the app-specific Ed25519 key (private key: `99-AUTH/countclockwise-sparkle-private.key`,
+owner-only). The appcast and the notarized+stapled DMG are **published and hash-verified**
+(2026-12-18): `count-clock-wise/appcast.xml` and `count-clock-wise/downloads/Count-Clock-Wise-1.0-1005.dmg`.
+Distribution is DMG-only (user decision 2026-12-18); no zip enclosure.
 
-No `site`, release date, download, catalogue part number or public product page is proposed. The current portal code filters its catalogue to `portalPage` or `site`, so this entry enables feedback selection and tip personalization without advertising a download. Review the current website checkout and live state before applying; do not overwrite a roster changed since this check.
+Still to do before activation is complete:
 
-Target owned website source: `3-Websites/App-Websites/APPS/apps.lucesumbrarum.com/public/apps.json`. Deployment is separate from this app-only execution. Until activated, Email Support opens a draft in the user's mail app; the generic Leave a Tip destination is already reachable (HTTP 200).
-
-## Signed automatic updates
-
-Sparkle 2.10.0 is embedded and signed. App-side integration is complete, but the channel is deliberately inactive until a real feed and key are configured. Check for Updates explains this status; the automatic-check checkbox is disabled.
-
-Before activation:
-
-1. Choose the final Count Clock Wise release URL. The approved public name is Count Clock Wise and prepared service slug is `count-clock-wise`; bundle identity remains `com.lucesumbrarum.Clock` to preserve user data.
-2. Create/use an app-specific Sparkle Ed25519 key in Keychain. Only its public key goes into the built app.
-3. Set `CLOCK_FEED_URL` to the published HTTPS appcast and `CLOCK_UPDATE_PUBLIC_KEY` to the public key when running `scripts/build-app.sh`.
-4. Increment `Release.plist` Build for each distributed artifact, sign and notarize the final app, and generate signed release metadata using Sparkle's tools.
-5. Publish the appcast and archive, then verify a real older-to-newer update with that artifact. Do not claim a fixture or missing-channel check proves delivery.
-
-See the [official Sparkle setup instructions](https://sparkle-project.org/documentation/).
+1. Verify a real older-to-newer update with the published artifact. Do not claim a fixture or
+   missing-channel check proves delivery.
 
 ## Remaining acceptance
 

@@ -6,6 +6,7 @@
 | Settings | Command-Comma |
 | Count Clock Wise Help | Command-Shift-/ (Command-?) |
 | Compact / full view | Tab |
+| Always on Top | Command-P |
 | Start or pause timer | Space |
 | Close window | Command-W |
 | Minimize | Command-M |

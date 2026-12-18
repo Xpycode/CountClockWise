@@ -16,6 +16,7 @@ final class Settings {
         static let timeZoneIdentifier = "timeZoneIdentifier"
         static let backgroundColor = "backgroundColorHex"
         static let textColor = "textColorHex"
+        static let faceMatchesAppearance = "faceMatchesAppearance"
         static let alwaysOnTop = "alwaysOnTop"
         static let launchAtLogin = "launchAtLogin"
         static let rememberWindowFrame = "rememberWindowFrame"
@@ -45,6 +46,7 @@ final class Settings {
             Keys.timeZoneIdentifier: "Europe/Berlin",
             Keys.backgroundColor: "#000000",
             Keys.textColor: "#FFFFFF",
+            Keys.faceMatchesAppearance: true,
             Keys.alwaysOnTop: false,
             Keys.launchAtLogin: false,
             Keys.rememberWindowFrame: true,
@@ -173,6 +175,20 @@ final class Settings {
     var textColor: NSColor {
         get { NSColor(hex: defaults.string(forKey: Keys.textColor) ?? "#FFFFFF") ?? .white }
         set { defaults.set(newValue.hexString, forKey: Keys.textColor); notifyChanged() }
+    }
+
+    /// Whether the clock face follows the app appearance instead of the custom colors.
+    /// Default: on — light appearance shows a white face with black time,
+    /// dark appearance a black face with white time.
+    var faceMatchesAppearance: Bool {
+        get { defaults.bool(forKey: Keys.faceMatchesAppearance) }
+        set { defaults.set(newValue, forKey: Keys.faceMatchesAppearance); notifyChanged() }
+    }
+
+    /// The face colors to render, after applying the match-appearance preference.
+    func faceColors(effectiveAppearanceIsLight isLight: Bool) -> (background: NSColor, text: NSColor) {
+        if faceMatchesAppearance { return isLight ? (.white, .black) : (.black, .white) }
+        return (backgroundColor, textColor)
     }
 
     var alwaysOnTop: Bool {

@@ -15,6 +15,21 @@ if [ -n "${CLOCK_FEED_URL:-}" ] || [ -n "${CLOCK_UPDATE_PUBLIC_KEY:-}" ]; then
         exit 1
     fi
 fi
+clock_build_pid() { pgrep -f "$PWD/build/Count Clock Wise.app/Contents/MacOS/Clock" || true; }
+if [ -n "$(clock_build_pid)" ]; then
+    # Replacing a running app's executable gets the old process killed by code-signature
+    # page validation (crash reports on every rebuild). Quit it first, cleanly.
+    printf 'Quitting the running build instance before rebuilding...\n'
+    osascript -e 'tell application id "com.lucesumbrarum.Clock" to quit' >/dev/null 2>&1 || true
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+        sleep 0.5
+        [ -z "$(clock_build_pid)" ] && break
+    done
+    if [ -n "$(clock_build_pid)" ]; then
+        echo "The running build instance did not quit; close it and rerun." >&2
+        exit 1
+    fi
+fi
 clock_app="$PWD/build/Count Clock Wise.app"
 mkdir -p "$clock_app/Contents/MacOS" "$clock_app/Contents/Resources" "$clock_app/Contents/Frameworks"
 cp "$clock_bin_dir/Clock" "$clock_app/Contents/MacOS/Clock"

@@ -152,10 +152,11 @@ final class ClockTests: XCTestCase {
         XCTAssertFalse(settings.timerState.isRunning)
         let status = view.subviews.compactMap { $0 as? NSTextField }[1]
         XCTAssertEqual(status.font!.pointSize, 11)
-        XCTAssertEqual(status.frame.width, 576)
+        // Status row keeps 36 pt free for the Always on Top pin at its right end.
+        XCTAssertEqual(status.frame.width, 540)
         view.setFrameSize(NSSize(width: 1200, height: 400)); view.layout()
         XCTAssertEqual(status.font!.pointSize, 11)
-        XCTAssertEqual(status.frame.width, 1176)
+        XCTAssertEqual(status.frame.width, 1140)
         settings.showStatusBar = false
         XCTAssertTrue(status.isHidden)
         settings.showControls = false
@@ -294,6 +295,52 @@ final class ClockTests: XCTestCase {
         XCTAssertTrue(controller.window!.styleMask.contains(.titled))
         XCTAssertTrue(controller.window!.toolbar!.isVisible)
         XCTAssertEqual(controller.window!.frame, original)
+    }
+
+    func testFaceColorsFollowAppearanceUnlessCustomized() {
+        let name = "ClockTests." + UUID().uuidString
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+        let settings = Settings(id: name, defaults: defaults)
+
+        // Default: the face follows the app appearance — white/black in Light, black/white in Dark.
+        XCTAssertTrue(settings.faceMatchesAppearance)
+        XCTAssertEqual(settings.faceColors(effectiveAppearanceIsLight: true).background.hexString, "#FFFFFF")
+        XCTAssertEqual(settings.faceColors(effectiveAppearanceIsLight: true).text.hexString, "#000000")
+        XCTAssertEqual(settings.faceColors(effectiveAppearanceIsLight: false).background.hexString, "#000000")
+        XCTAssertEqual(settings.faceColors(effectiveAppearanceIsLight: false).text.hexString, "#FFFFFF")
+
+        // Opt-out: custom colors win in both appearances.
+        settings.faceMatchesAppearance = false
+        XCTAssertFalse(settings.faceMatchesAppearance)
+        settings.backgroundColor = NSColor(hex: "#123456")!
+        settings.textColor = NSColor(hex: "#FEDCBA")!
+        XCTAssertEqual(settings.faceColors(effectiveAppearanceIsLight: true).background.hexString, "#123456")
+        XCTAssertEqual(settings.faceColors(effectiveAppearanceIsLight: true).text.hexString, "#FEDCBA")
+        XCTAssertEqual(settings.faceColors(effectiveAppearanceIsLight: false).background.hexString, "#123456")
+        XCTAssertEqual(settings.faceColors(effectiveAppearanceIsLight: false).text.hexString, "#FEDCBA")
+    }
+    func testPinButtonVisibilityFollowsControlsBar() {
+        _ = NSApplication.shared
+        let name = "ClockTests." + UUID().uuidString
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+        let settings = Settings(id: name, defaults: defaults)
+        let view = ClockView(frame: NSRect(x: 0, y: 0, width: 300, height: 200), settings: settings)
+        func pin() -> NSView? { view.subviews.first { $0.accessibilityLabel() as? String == "Always on Top" } }
+        settings.showStatusBar = true
+        XCTAssertFalse(pin()?.isHidden ?? true)
+        settings.focusMode = true
+        XCTAssertTrue(pin()?.isHidden ?? false)
+        settings.focusMode = false
+        settings.showStatusBar = false
+        settings.mode = "Clock"
+        settings.showControls = true
+        XCTAssertTrue(pin()?.isHidden ?? false)
+        settings.mode = "Countdown"
+        XCTAssertFalse(pin()?.isHidden ?? true)
+        settings.showControls = false
+        XCTAssertTrue(pin()?.isHidden ?? false)
     }
 
 }

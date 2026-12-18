@@ -147,11 +147,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
         DiagnosticLogger.shared.record("app.started")
         buildMainMenu()
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            guard event.keyCode == 48, event.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty,
+            let modifiers = event.modifierFlags.intersection([.command, .control, .option, .shift])
+            let isTab = event.keyCode == 48 && modifiers.isEmpty
+            let isPinShortcut = event.keyCode == 35 && modifiers == .command
+            guard isTab || isPinShortcut,
                   let self, let clock = self.clocks.first(where: { $0.window === NSApp.keyWindow }),
                   clock.window?.attachedSheet == nil,
                   !(clock.window?.firstResponder is NSTextView) else { return event }
-            clock.settings.focusMode.toggle()
+            if isTab {
+                clock.settings.focusMode.toggle()
+            } else {
+                clock.settings.alwaysOnTop.toggle()
+            }
             return nil
         }
         NotificationCenter.default.addObserver(self, selector: #selector(refreshCommands), name: .settingsDidChange, object: nil)

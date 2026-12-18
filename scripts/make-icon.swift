@@ -12,21 +12,28 @@ for size in [16, 32, 128, 256, 512] {
         transform.concat()
         NSColor(calibratedWhite: 0.10, alpha: 1).setFill()
         NSBezierPath(roundedRect: NSRect(x: 80, y: 80, width: 864, height: 864), xRadius: 185, yRadius: 185).fill()
-        NSColor(calibratedWhite: 0.95, alpha: 1).setStroke()
-        let ring = NSBezierPath(ovalIn: NSRect(x: 210, y: 210, width: 604, height: 604))
-        ring.lineWidth = 22; ring.stroke()
-        for hour in 0..<12 {
-            let angle = Double(hour) * .pi / 6
-            let tick = NSBezierPath()
-            tick.move(to: NSPoint(x: 512 + sin(angle) * 262, y: 512 + cos(angle) * 262))
-            tick.line(to: NSPoint(x: 512 + sin(angle) * 282, y: 512 + cos(angle) * 282))
-            tick.lineWidth = 15; tick.lineCapStyle = .round; tick.stroke()
+        // Timecode clock: a full hh:mm:ss:ff readout with the orange frames segment
+        // at its right edge — the app's own face, instead of analog hands.
+        func readout(at size: CGFloat) -> NSAttributedString {
+            let font = NSFont.monospacedDigitSystemFont(ofSize: size, weight: .bold)
+            let result = NSMutableAttributedString(string: "12:34:43", attributes: [
+                .font: font,
+                .foregroundColor: NSColor(calibratedWhite: 0.95, alpha: 1)
+            ])
+            result.append(NSAttributedString(string: ":21", attributes: [
+                .font: font,
+                .foregroundColor: NSColor.systemOrange
+            ]))
+            return result
         }
-        let hands = NSBezierPath(); hands.move(to: NSPoint(x: 390, y: 603)); hands.line(to: NSPoint(x: 512, y: 512)); hands.line(to: NSPoint(x: 666, y: 667))
-        hands.lineWidth = 37; hands.lineCapStyle = .round; hands.lineJoinStyle = .round; hands.stroke()
-        NSColor.systemOrange.setStroke()
-        let seconds = NSBezierPath(); seconds.move(to: NSPoint(x: 512, y: 550)); seconds.line(to: NSPoint(x: 512, y: 274)); seconds.lineWidth = 16; seconds.lineCapStyle = .round; seconds.stroke()
-        NSColor.systemOrange.setFill(); NSBezierPath(ovalIn: NSRect(x: 489, y: 489, width: 46, height: 46)).fill()
+        var fontSize: CGFloat = 240
+        var readoutText = readout(at: fontSize)
+        while readoutText.size().width > 740 && fontSize > 40 {
+            fontSize -= 4
+            readoutText = readout(at: fontSize)
+        }
+        let readoutSize = readoutText.size()
+        readoutText.draw(at: NSPoint(x: 512 - readoutSize.width / 2, y: 512 - readoutSize.height / 2))
         NSGraphicsContext.restoreGraphicsState()
         let suffix = scale == 2 ? "@2x" : ""
         let file = "\(output)/icon_\(size)x\(size)\(suffix).png"

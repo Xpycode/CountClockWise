@@ -18,6 +18,7 @@ final class ClockView: NSView, NSMenuItemValidation {
     private let divider = NSBox()
     private let durationButton = NSButton(title: "Set Duration…", target: nil, action: nil)
     private let zoneLabel = NSTextField(labelWithString: "")
+    private let pinButton = NSButton()
     private var timer: Timer?
 
     init(frame: NSRect, settings: Settings = .shared) {
@@ -72,6 +73,12 @@ final class ClockView: NSView, NSMenuItemValidation {
         startButton.action = #selector(toggleTimer)
         resetButton.action = #selector(resetTimer)
         durationButton.action = #selector(setCountdown)
+        pinButton.isBordered = false
+        pinButton.target = self
+        pinButton.action = #selector(toggleOnTop)
+        pinButton.toolTip = "Always on Top (Command-P)"
+        pinButton.setAccessibilityLabel("Always on Top")
+        addSubview(pinButton)
         timeLabel.setAccessibilityLabel("Time — click to start or pause a timer")
     }
 
@@ -98,16 +105,20 @@ final class ClockView: NSView, NSMenuItemValidation {
         let width = max(1, bounds.width - 2 * inset)
         var top = bounds.maxY - 4
         var bottom = bounds.minY + 4
+        var pinRowY: CGFloat?
         if !modeSelector.isHidden {
             let selectorWidth = min(width, 270)
             modeSelector.frame = NSRect(x: bounds.midX - selectorWidth / 2, y: top - 24, width: selectorWidth, height: 24)
             top -= 28
         }
         if !zoneLabel.isHidden {
-            zoneLabel.frame = NSRect(x: bounds.minX + 12, y: bottom + 3, width: max(1, bounds.width - 24), height: 16)
+            // Leave room for the Always on Top pin at the right edge of the status row.
+            zoneLabel.frame = NSRect(x: bounds.minX + 12, y: bottom + 3, width: max(1, bounds.width - 24 - 36), height: 16)
+            pinRowY = bottom + 1
             bottom += 24
         }
         if !startButton.isHidden {
+            if pinRowY == nil { pinRowY = bottom + 5 }
             let buttons = [startButton, resetButton, durationButton].filter { !$0.isHidden }
             let buttonWidth: CGFloat = 104
             let total = CGFloat(buttons.count) * buttonWidth + CGFloat(buttons.count - 1) * 8
@@ -115,6 +126,9 @@ final class ClockView: NSView, NSMenuItemValidation {
                 button.frame = NSRect(x: bounds.midX - total / 2 + CGFloat(index) * (buttonWidth + 8), y: bottom, width: buttonWidth, height: 32)
             }
             bottom += 40
+        }
+        if !pinButton.isHidden, let pinY = pinRowY {
+            pinButton.frame = NSRect(x: bounds.maxX - 30, y: pinY, width: 22, height: 22)
         }
         controlsBar.frame = NSRect(x: bounds.minX, y: bounds.minY, width: bounds.width, height: bottom)
         controlsBar.isHidden = zoneLabel.isHidden && startButton.isHidden
@@ -145,14 +159,16 @@ final class ClockView: NSView, NSMenuItemValidation {
 
     @objc private func applySettings() {
         let s = settings
-        layer?.backgroundColor = s.backgroundColor.cgColor
-        let rgb = s.backgroundColor.usingColorSpace(.sRGB) ?? .black
+        let appearanceIsLight = NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .aqua
+        let face = s.faceColors(effectiveAppearanceIsLight: appearanceIsLight)
+        layer?.backgroundColor = face.background.cgColor
+        let rgb = face.background.usingColorSpace(.sRGB) ?? .black
         let brightness = 0.2126 * rgb.redComponent + 0.7152 * rgb.greenComponent + 0.0722 * rgb.blueComponent
         appearance = NSAppearance(named: brightness < 0.5 ? .darkAqua : .aqua)
         controlsBar.appearance = NSApp.effectiveAppearance
         for button in [startButton, resetButton, durationButton] { button.appearance = NSApp.effectiveAppearance }
         modeSelector.appearance = NSApp.effectiveAppearance
-        timeLabel.textColor = s.textColor
+        timeLabel.textColor = face.text
         zoneLabel.font = .systemFont(ofSize: 11)
         zoneLabel.appearance = NSApp.effectiveAppearance
         zoneLabel.textColor = .secondaryLabelColor
@@ -163,6 +179,9 @@ final class ClockView: NSView, NSMenuItemValidation {
         startButton.isHidden = !s.showControls || s.mode == "Clock" || s.focusMode
         resetButton.isHidden = startButton.isHidden
         durationButton.isHidden = !s.showControls || s.mode != "Countdown" || s.focusMode
+        pinButton.isHidden = s.focusMode || (!s.showStatusBar && startButton.isHidden)
+        pinButton.image = NSImage(systemSymbolName: s.alwaysOnTop ? "pin.fill" : "pin", accessibilityDescription: nil)
+        pinButton.contentTintColor = s.alwaysOnTop ? .controlAccentColor : .secondaryLabelColor
         timeFormatter.timeZone = s.timeZone
         timeFormatter.dateFormat = s.use24Hour
             ? (s.showSeconds ? "HH:mm:ss" : "HH:mm")
@@ -246,7 +265,8 @@ final class ClockView: NSView, NSMenuItemValidation {
             let finished = s.mode == "Countdown" && remaining <= 0
             footer.append(s.mode + " · " + (finished ? "Finished" : (clockTimer.isRunning ? "Running" : "Paused")))
             if s.showFrames { footer.append(s.frameRate.title) }
-            timeLabel.textColor = finished ? .systemRed : s.textColor
+            timeLabel.textColor = finished ? .systemRed
+                : s.faceColors(effectiveAppearanceIsLight: NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .aqua).text
             if finished && !clockTimer.completionDelivered {
                 clockTimer.completionDelivered = true
                 clockTimer.accumulated = clockTimer.duration
@@ -288,8 +308,10 @@ final class ClockView: NSView, NSMenuItemValidation {
     func commandMenu() -> NSMenu {
         let s = settings
         let menu = NSMenu()
-        func toggle(_ title: String, _ action: Selector, _ enabled: Bool) {
-            let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
+        func toggle(_ title: String, _ action: Selector, _ enabled: Bool,
+                    keyEquivalent: String = "", modifiers: NSEvent.ModifierFlags = []) {
+            let item = NSMenuItem(title: title, action: action, keyEquivalent: keyEquivalent)
+            item.keyEquivalentModifierMask = modifiers
             item.target = self
             item.state = enabled ? .on : .off
             menu.addItem(item)
@@ -320,13 +342,13 @@ final class ClockView: NSView, NSMenuItemValidation {
         }
         rateItem.submenu = rates
         menu.addItem(rateItem)
-        toggle("Clock-Only View", #selector(toggleFocusMode), s.focusMode)
+        toggle("Clock-Only View", #selector(toggleFocusMode), s.focusMode, keyEquivalent: "\t")
         toggle("Show Status Bar", #selector(toggleStatusBar), s.showStatusBar)
         toggle("Show Controls", #selector(toggleControls), s.showControls)
         toggle("Show Date", #selector(toggleDate), s.showDate)
         toggle("Show Time Zone", #selector(toggleZone), s.showTimeZone)
         menu.addItem(.separator())
-        toggle("Always on Top", #selector(toggleOnTop), s.alwaysOnTop)
+        toggle("Always on Top", #selector(toggleOnTop), s.alwaysOnTop, keyEquivalent: "p", modifiers: .command)
         toggle("Borderless", #selector(toggleBorderless), s.borderless)
         toggle("Show on All Spaces", #selector(toggleSpaces), s.allSpaces)
         toggle("Rename Clock…", #selector(renameClock), false)
