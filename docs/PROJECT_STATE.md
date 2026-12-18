@@ -8,7 +8,7 @@ Last updated: 2026-12-18
 - **Focus:** 1.0 (1005) is published: notarized+stapled DMG and Sparkle appcast live on apps.lucesumbrarum.com, with the update channel confirmed inside the shipped bundle. Remaining: real old-to-new update check, old-key revocation, release commits and user acceptance.
 - **Execution:** [Implementation plan](../IMPLEMENTATION_PLAN.md) S1–S6 verified and merged. Ship audit (`check ship`) run 2026-12-18: found the 1005 rebuild missing `SUFeedURL`/`SUPublicEDKey` (built without feed env); fixed by rebuilding with feed config, re-notarizing and redeploying — DMG hash verified live. Feedback roster entry for `count-clock-wise` verified live. Distribution switched from zip to DMG everywhere (user decision).
 - **Next:** Verify a real older-to-newer Sparkle update against the published DMG, commit the release work in both repos when requested, revoke the old API key `6HTCUZ9L7L` after the other Mac re-stores its notary profiles, and complete release acceptance (clean macOS 14 install, Launch at Login, notification delivery, feature review).
-- **Current handoff:** [2026-12-17 session log → Resume](sessions/2026-12-17.md#resume) (2026-12-18 work not yet logged)
+- **Current handoff:** [2026-12-18 session log → Resume](sessions/2026-12-18.md#resume)
 
 ## Readiness
 | Area | Status |

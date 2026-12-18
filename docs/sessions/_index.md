@@ -2,6 +2,7 @@
 
 | Date | Focus | Outcome |
 |---|---|---|
+| 2026-12-18 | Publish 1.0 (1005): icon, DMG release chain, live deployment, ship audit | Icon finished as a 12:34:43:21 timecode readout; stale duplicate-bundle-ID Clock.app removed (cookbook #199). DMG-only distribution deployed live (appcast + notarized DMG, hash-verified) via targeted upload; ship audit caught the first 1005 shipping without Sparkle feed config — rebuilt, re-notarized, redeployed, verified in the shipped DMG. 27 tests pass; roster entry live. All work committed and pushed (CCW main, App-Websites experiment branch, Directions cookbook). Next: real old-to-new update check, old-key revocation, acceptance list; App-Websites portal publication. |
 | 2026-12-17 | Rotate the notarization API key and activate release services | Key rotated (all five profiles re-stored), builds 1002–1004 notarized+stapled, Sparkle key and appcast staged, face/pin/shortcut fixes and a timecode icon in 1.0 (1005) running for review. Next: icon approval → 1005 release chain → website deployment, old-key revocation, acceptance. |
 | 2026-09-22 | Polish, rename and prepare Count Clock Wise for release | Public source and README gallery are live; website-registration branch is pushed; 25 tests pass. Next: notarization, Sparkle, website activation and external acceptance. |
 | 2026-09-21 | Put Clock under version control | `git init` + `.gitignore`, root commit `3f84a45` with the full app + docs. No remote yet. |
